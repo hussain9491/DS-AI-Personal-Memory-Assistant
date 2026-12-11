@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Secrets + local data
+.env
+memories.json
+memories.json.bak
+memories.json.tmp
+*.bak
+
+# OS
+.DS_Store
+Thumbs.db
