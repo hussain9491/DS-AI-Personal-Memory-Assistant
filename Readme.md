@@ -46,7 +46,8 @@ A fully working application in which you can:
 
 ## User experience
 
-Clean ttk interface (light modern theme, indigo accent, cards, scrolling, padding):
+Clean ttk interface (light modern theme, violet/indigo accent, brand mark, status pills,
+icons, refined typography, elevated cards, scrolling, padding, clear visual hierarchy):
 
 1. **Header** - title + tagline, saved-memory count, Gemini status + model.
 2. **Search bar** - query + *Search* + *Ask AI* + *Clear* (Enter supported).

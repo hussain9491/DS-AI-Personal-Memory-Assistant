@@ -76,7 +76,8 @@ In the AI panel the user can type any question, e.g. *"What did I save about my 
   key is configured.
 
 ### Interface
-Single-window modern (ttk "clam" theme, clean cards, indigo accent) interface:
+Single-window modern (ttk "clam" theme, elevated cards, violet/indigo accent `#635bff`,
+brand mark, status pills, icons, refined typography + spacing, clear hierarchy) interface:
 1. **Header** - app title, tagline, saved-memory count, Gemini status, current model.
 2. **Search bar** - query field + *Search* + *Ask AI* + *Clear*.
 3. **Dashboard (left)** - *Saved Memories* list (title / category / created) + *+ New*.
@@ -230,7 +231,7 @@ Single-window modern (ttk "clam" theme, clean cards, indigo accent) interface:
   change; search results preview; creation date shown; Gemini status + memory count in header;
   status bar feedback (success green / error red / info gray); confirmation dialog before
   delete; friendly empty states; graceful messages for missing key / API error / no results;
-  window 1240x780, minimum 980x620; runs offline for local features.
+  window 1320x840, minimum 1040x680; runs offline for local features.
 - **Typical interaction**:
   1. `python main.py`
   2. *+ New* -> title *Python Project*, category *Education*, tags *python, university*,
@@ -287,7 +288,7 @@ python main.py
 ```bash
 python -m unittest discover -s tests -v
 ```
-47 tests: Trie correctness incl. the *Py* / *Python Project* + *Python Learning Notes* example;
+28 tests: Trie correctness incl. the *Py* / *Python Project* + *Python Learning Notes* example;
 keyword + tag normalization; dictionary CRUD; validation; search incl. natural-language retrieval;
 related notes; categories/tags; Trie<->dictionary consistency; prefix + keyword + phrase search;
 persistence reload; missing / empty / corrupt / wrong-shape / partially-invalid JSON + backup;

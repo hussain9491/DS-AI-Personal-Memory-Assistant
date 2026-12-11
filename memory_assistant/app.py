@@ -36,18 +36,22 @@ T = TypeVar("T")
 # ----------------------------------------------------------------------
 # Theme
 # ----------------------------------------------------------------------
-BG = "#f4f6f8"
-CARD = "#ffffff"
-ACCENT = "#4f46e5"        # indigo
-ACCENT_HOVER = "#4338ca"
-TEXT = "#1f2937"
-MUTED = "#6b7280"
-BORDER = "#e5e7eb"
+BG = "#f5f6fb"             # soft app canvas
+CARD = "#ffffff"           # elevated cards
+ACCENT = "#635bff"         # modern indigo / violet
+ACCENT_HOVER = "#4f46e5"
+ACCENT_SOFT = "#eef0ff"
+TEXT = "#172033"           # deep slate
+MUTED = "#667085"
+BORDER = "#e4e7ec"
 SUCCESS = "#059669"
-ERROR = "#dc2626"
-FIELD = "#f9fafb"
+ERROR = "#d92d20"
+FIELD = "#f8fafc"
 
 FONT = "Segoe UI"
+FONT_SEMIBOLD = "Segoe UI Semibold"
+
+CARD_PAD = 14
 
 
 def _apply_theme(root: tk.Tk) -> ttk.Style:
@@ -57,6 +61,7 @@ def _apply_theme(root: tk.Tk) -> ttk.Style:
     except tk.TclError:
         pass
 
+    # Base
     style.configure(".", font=(FONT, 10), background=BG, foreground=TEXT)
     style.configure("TFrame", background=BG)
     style.configure("Card.TFrame", background=CARD)
@@ -64,39 +69,60 @@ def _apply_theme(root: tk.Tk) -> ttk.Style:
     style.configure("Card.TLabel", background=CARD, foreground=TEXT)
     style.configure("Muted.TLabel", background=BG, foreground=MUTED, font=(FONT, 9))
     style.configure("CardMuted.TLabel", background=CARD, foreground=MUTED, font=(FONT, 9))
-    style.configure("Title.TLabel", background=BG, foreground=TEXT, font=(FONT, 18, "bold"))
+
+    # Type hierarchy
+    style.configure("Title.TLabel", background=BG, foreground=TEXT, font=(FONT, 20, "bold"))
     style.configure("Subtitle.TLabel", background=BG, foreground=MUTED, font=(FONT, 10))
-    style.configure("Section.TLabel", background=CARD, foreground=TEXT, font=(FONT, 11, "bold"))
+    style.configure("Section.TLabel", background=CARD, foreground=TEXT, font=(FONT_SEMIBOLD, 12))
     style.configure("Status.TLabel", background=BG, foreground=MUTED, font=(FONT, 9))
 
-    style.configure("TEntry", fieldbackground=FIELD, bordercolor=BORDER, padding=6)
-    style.configure("TCombobox", fieldbackground=FIELD, bordercolor=BORDER, padding=4)
-    style.configure("TButton", padding=(10, 6), background="#e5e7eb", foreground=TEXT, borderwidth=0)
-    style.map("TButton", background=[("active", "#d1d5db"), ("disabled", "#f3f4f6")])
+    # Forms
+    style.configure("TEntry", fieldbackground=FIELD, bordercolor=BORDER, padding=7)
+    style.map("TEntry", bordercolor=[("focus", ACCENT)])
+    style.configure("TCombobox", fieldbackground=FIELD, bordercolor=BORDER, padding=5)
+    style.map("TCombobox", bordercolor=[("focus", ACCENT)])
 
-    style.configure("Accent.TButton", background=ACCENT, foreground="white", padding=(12, 7), borderwidth=0)
+    # Buttons
+    style.configure("TButton", padding=(11, 7), background="#eef2f6", foreground=TEXT, borderwidth=0)
+    style.map(
+        "TButton",
+        background=[("active", "#e2e8f0"), ("disabled", "#f3f4f6")],
+        foreground=[("disabled", MUTED)],
+    )
+    style.configure("Accent.TButton", background=ACCENT, foreground="white", padding=(14, 8), borderwidth=0)
     style.map(
         "Accent.TButton",
-        background=[("active", ACCENT_HOVER), ("disabled", "#a5b4fc")],
-        foreground=[("disabled", "#eef2ff")],
+        background=[("active", ACCENT_HOVER), ("disabled", "#c7c9ff")],
+        foreground=[("disabled", "#f5f3ff")],
     )
-    style.configure("Danger.TButton", background="#fee2e2", foreground=ERROR, padding=(10, 6), borderwidth=0)
-    style.map("Danger.TButton", background=[("active", "#fecaca"), ("disabled", "#fef2f2")])
+    style.configure("Ghost.TButton", background=ACCENT_SOFT, foreground=ACCENT, padding=(10, 7), borderwidth=0)
+    style.map("Ghost.TButton", background=[("active", "#e0e3ff"), ("disabled", ACCENT_SOFT)])
+    style.configure("Danger.TButton", background="#fef3f2", foreground=ERROR, padding=(10, 7), borderwidth=0)
+    style.map("Danger.TButton", background=[("active", "#fee4e2"), ("disabled", "#fff7f6")])
 
+    # Tables
     style.configure(
         "Treeview",
         background=CARD,
         fieldbackground=CARD,
         foreground=TEXT,
-        rowheight=28,
+        rowheight=32,
         borderwidth=0,
         font=(FONT, 10),
     )
-    style.configure("Treeview.Heading", background="#eef0f4", foreground=TEXT, font=(FONT, 9, "bold"), padding=6)
-    style.map("Treeview", background=[("selected", "#e0e7ff")], foreground=[("selected", TEXT)])
+    style.configure(
+        "Treeview.Heading",
+        background="#f2f4f7",
+        foreground=MUTED,
+        font=(FONT_SEMIBOLD, 9),
+        padding=8,
+        relief="flat",
+    )
+    style.map("Treeview", background=[("selected", ACCENT_SOFT)], foreground=[("selected", TEXT)])
 
     style.configure("TNotebook", background=BG, borderwidth=0)
-    style.configure("TNotebook.Tab", padding=(12, 6), font=(FONT, 10))
+    style.configure("TNotebook.Tab", padding=(14, 7), font=(FONT, 10))
+    style.configure("Horizontal.TPanedwindow", background=BG)
     return style
 
 
@@ -114,8 +140,8 @@ class MemoryAssistantApp:
         self._async_queue: queue.Queue = queue.Queue()
 
         root.title("AI Personal Memory Assistant")
-        root.geometry("1240x780")
-        root.minsize(980, 620)
+        root.geometry("1320x840")
+        root.minsize(1040, 680)
         root.configure(background=BG)
 
         _apply_theme(root)
@@ -140,51 +166,79 @@ class MemoryAssistantApp:
     # Layout
     # ------------------------------------------------------------------
     def _build_header(self) -> None:
-        header = ttk.Frame(self.root, padding=(16, 12, 16, 4))
-        header.pack(fill="x")
+        header = tk.Frame(self.root, bg=BG)
+        header.pack(fill="x", padx=22, pady=(16, 8))
         header.columnconfigure(1, weight=1)
 
-        title_box = ttk.Frame(header)
-        title_box.grid(row=0, column=0, sticky="w")
-        ttk.Label(title_box, text="AI Personal Memory Assistant", style="Title.TLabel").pack(anchor="w")
-        ttk.Label(
-            title_box,
-            text="Save, organize, search and ask AI about your personal memories - stored locally.",
-            style="Subtitle.TLabel",
-        ).pack(anchor="w")
+        # Brand mark + title
+        brand = tk.Canvas(header, width=46, height=46, bg=BG, highlightthickness=0)
+        brand.grid(row=0, column=0, rowspan=2, sticky="w", padx=(0, 12))
+        brand.create_oval(3, 3, 43, 43, fill=ACCENT, outline="")
+        brand.create_text(23, 22, text="\u2726", fill="white", font=(FONT, 19, "bold"))
 
-        right = ttk.Frame(header)
-        right.grid(row=0, column=1, sticky="e")
+        title_box = tk.Frame(header, bg=BG)
+        title_box.grid(row=0, column=1, sticky="w")
+        tk.Label(
+            title_box, text="AI Personal Memory Assistant", bg=BG, fg=TEXT, font=(FONT, 20, "bold")
+        ).pack(anchor="w")
+        tk.Label(
+            title_box,
+            text="Your intelligent second brain - save, organize, search and chat with your memories. Local + private.",
+            bg=BG,
+            fg=MUTED,
+            font=(FONT, 10),
+        ).pack(anchor="w", pady=(1, 0))
+
+        # Status pills
+        right = tk.Frame(header, bg=BG)
+        right.grid(row=0, column=2, rowspan=2, sticky="e")
         self.count_var = tk.StringVar(value="0 memories")
-        ttk.Label(right, textvariable=self.count_var, style="Muted.TLabel").pack(anchor="e")
+        self.count_pill = tk.Label(
+            right, textvariable=self.count_var, bg=ACCENT_SOFT, fg=ACCENT, font=(FONT_SEMIBOLD, 9), padx=12, pady=6
+        )
+        self.count_pill.pack(side="left", padx=(0, 8))
         self.ai_status_var = tk.StringVar(value=self.ai.status_message())
-        self.ai_status_label = ttk.Label(right, textvariable=self.ai_status_var, style="Muted.TLabel")
-        self.ai_status_label.pack(anchor="e")
+        ai_ready = bool(getattr(self.ai, "available", False))
+        ai_pill_bg = "#ecfdf3" if ai_ready else "#f3f4f6"
+        ai_pill_fg = SUCCESS if ai_ready else MUTED
+        self.ai_status_label = tk.Label(
+            right, textvariable=self.ai_status_var, bg=ai_pill_bg, fg=ai_pill_fg, font=(FONT_SEMIBOLD, 9), padx=12, pady=6
+        )
+        self.ai_status_label.pack(side="left")
 
     def _build_search_bar(self) -> None:
-        bar = tk.Frame(self.root, bg=BG)
-        bar.pack(fill="x", padx=16, pady=(8, 8))
-        bar.columnconfigure(0, weight=1)
+        outer = tk.Frame(self.root, bg=CARD, highlightbackground=BORDER, highlightthickness=1)
+        outer.pack(fill="x", padx=22, pady=(4, 10))
+        bar = tk.Frame(outer, bg=CARD)
+        bar.pack(fill="x", padx=12, pady=11)
+        bar.columnconfigure(1, weight=1)
 
+        tk.Label(bar, text="\U0001f50e", bg=CARD, fg=ACCENT, font=(FONT, 12)).grid(
+            row=0, column=0, padx=(4, 8), sticky="w"
+        )
         self.search_var = tk.StringVar()
         self.search_entry = ttk.Entry(bar, textvariable=self.search_var, font=(FONT, 11))
-        self.search_entry.grid(row=0, column=0, sticky="ew", padx=(0, 8), ipady=4)
+        self.search_entry.grid(row=0, column=1, sticky="ew", padx=(0, 10), ipady=4)
         self.search_entry.bind("<Return>", self.on_search)
 
         self.search_button = ttk.Button(bar, text="Search", command=self.on_search, style="TButton")
-        self.search_button.grid(row=0, column=1, padx=4)
+        self.search_button.grid(row=0, column=2, padx=4)
         self.ask_button = ttk.Button(bar, text="Ask AI", command=self.on_ask_ai_search, style="Accent.TButton")
-        self.ask_button.grid(row=0, column=2, padx=4)
-        self.clear_search_button = ttk.Button(bar, text="Clear", command=self.on_clear_search)
-        self.clear_search_button.grid(row=0, column=3, padx=(4, 0))
+        self.ask_button.grid(row=0, column=3, padx=4)
+        self.clear_search_button = ttk.Button(bar, text="Clear", command=self.on_clear_search, style="Ghost.TButton")
+        self.clear_search_button.grid(row=0, column=4, padx=(4, 0))
         self._ai_widgets.append(self.ask_button)
 
     def _build_main(self) -> None:
         paned = ttk.PanedWindow(self.root, orient="horizontal")
-        paned.pack(fill="both", expand=True, padx=16, pady=(0, 8))
+        paned.pack(fill="both", expand=True, padx=22, pady=(0, 8))
+
+        def card(parent: tk.Widget, weight: int = 1) -> tk.Frame:
+            frame = tk.Frame(parent, bg=CARD, highlightbackground=BORDER, highlightthickness=1)
+            return frame
 
         # ---------------- Left: dashboard ----------------
-        left = tk.Frame(paned, bg=CARD, highlightbackground=BORDER, highlightthickness=1)
+        left = card(paned)
         paned.add(left, weight=1)
         self._build_dashboard(left)
 
@@ -194,32 +248,34 @@ class MemoryAssistantApp:
         center.rowconfigure(1, weight=1)
         center.columnconfigure(0, weight=1)
 
-        editor_card = tk.Frame(center, bg=CARD, highlightbackground=BORDER, highlightthickness=1)
-        editor_card.grid(row=0, column=0, sticky="nsew", pady=(0, 8))
+        editor_card = card(center)
+        editor_card.grid(row=0, column=0, sticky="nsew", padx=(10, 10), pady=(0, 10))
         editor_card.columnconfigure(1, weight=1)
         self._build_editor(editor_card)
 
-        results_card = tk.Frame(center, bg=CARD, highlightbackground=BORDER, highlightthickness=1)
-        results_card.grid(row=1, column=0, sticky="nsew")
+        results_card = card(center)
+        results_card.grid(row=1, column=0, sticky="nsew", padx=(10, 10))
         results_card.rowconfigure(1, weight=1)
         results_card.columnconfigure(0, weight=1)
         self._build_search_results(results_card)
 
         # ---------------- Right: AI assistant ----------------
-        right = tk.Frame(paned, bg=CARD, highlightbackground=BORDER, highlightthickness=1)
+        right = card(paned)
         paned.add(right, weight=2)
         self._build_ai_panel(right)
 
     def _build_dashboard(self, parent: tk.Frame) -> None:
-        pad = {"padx": 10, "pady": 4}
         header = tk.Frame(parent, bg=CARD)
-        header.pack(fill="x", **pad)
-        tk.Label(header, text="Saved Memories", bg=CARD, fg=TEXT, font=(FONT, 11, "bold")).pack(side="left")
-        new_btn = ttk.Button(header, text="+ New", command=self.on_new_memory, style="TButton")
+        header.pack(fill="x", padx=14, pady=(12, 8))
+        title_box = tk.Frame(header, bg=CARD)
+        title_box.pack(side="left", fill="x", expand=True)
+        tk.Label(title_box, text="\U0001f4da  Saved Memories", bg=CARD, fg=TEXT, font=(FONT_SEMIBOLD, 12)).pack(anchor="w")
+        tk.Label(title_box, text="Everything you've remembered", bg=CARD, fg=MUTED, font=(FONT, 8)).pack(anchor="w")
+        new_btn = ttk.Button(header, text="+ New", command=self.on_new_memory, style="Ghost.TButton")
         new_btn.pack(side="right")
 
         list_frame = tk.Frame(parent, bg=CARD)
-        list_frame.pack(fill="both", expand=True, padx=10, pady=(0, 10))
+        list_frame.pack(fill="both", expand=True, padx=12, pady=(0, 12))
 
         columns = ("title", "category", "created")
         self.memory_tree = ttk.Treeview(list_frame, columns=columns, show="headings", selectmode="browse")
@@ -238,9 +294,9 @@ class MemoryAssistantApp:
         self.memory_tree.bind("<Double-1>", self.on_memory_selected)
 
     def _build_editor(self, parent: tk.Frame) -> None:
-        pad = {"padx": 10, "pady": 5}
-        tk.Label(parent, text="Create / Edit Memory", bg=CARD, fg=TEXT, font=(FONT, 11, "bold")).grid(
-            row=0, column=0, columnspan=2, sticky="w", padx=10, pady=(10, 6)
+        pad = {"padx": 12, "pady": 5}
+        tk.Label(parent, text="\u270e  Create / Edit Memory", bg=CARD, fg=TEXT, font=(FONT_SEMIBOLD, 12)).grid(
+            row=0, column=0, columnspan=2, sticky="w", padx=12, pady=(12, 6)
         )
 
         self.title_var = tk.StringVar()
@@ -275,8 +331,9 @@ class MemoryAssistantApp:
             relief="flat",
             highlightbackground=BORDER,
             highlightthickness=1,
-            padx=6,
-            pady=6,
+            highlightcolor=ACCENT,
+            padx=8,
+            pady=8,
         )
         self.content_text.grid(row=5, column=1, sticky="ew", **pad)
 
@@ -287,24 +344,31 @@ class MemoryAssistantApp:
 
         buttons = tk.Frame(parent, bg=CARD)
         buttons.grid(row=7, column=0, columnspan=2, sticky="ew", padx=10, pady=(4, 10))
+        buttons.columnconfigure(0, weight=1)
+        buttons.columnconfigure(1, weight=1)
 
         self.save_button = ttk.Button(buttons, text="Add Memory", command=self.on_save_memory, style="Accent.TButton")
-        self.save_button.pack(side="left", padx=(0, 6))
+        self.save_button.grid(row=0, column=0, sticky="ew", padx=(0, 4), pady=2)
         self.delete_button = ttk.Button(buttons, text="Delete", command=self.on_delete_memory, style="Danger.TButton")
-        self.delete_button.pack(side="left", padx=4)
+        self.delete_button.grid(row=0, column=1, sticky="ew", padx=(4, 0), pady=2)
         self.delete_button.state(["disabled"])
-        self.keywords_button = ttk.Button(buttons, text="AI: Extract Keywords", command=self.on_extract_keywords)
-        self.keywords_button.pack(side="left", padx=4)
+        self.keywords_button = ttk.Button(
+            buttons, text="AI: Extract Keywords", command=self.on_extract_keywords, style="Ghost.TButton"
+        )
+        self.keywords_button.grid(row=1, column=0, sticky="ew", padx=(0, 4), pady=2)
         self._ai_widgets.append(self.keywords_button)
         self.clear_button = ttk.Button(buttons, text="Clear", command=self.on_new_memory)
-        self.clear_button.pack(side="left", padx=4)
+        self.clear_button.grid(row=1, column=1, sticky="ew", padx=(4, 0), pady=2)
 
     def _build_search_results(self, parent: tk.Frame) -> None:
         header = tk.Frame(parent, bg=CARD)
-        header.grid(row=0, column=0, columnspan=2, sticky="ew", padx=10, pady=(8, 4))
-        tk.Label(header, text="Search Results", bg=CARD, fg=TEXT, font=(FONT, 11, "bold")).pack(side="left")
+        header.grid(row=0, column=0, columnspan=2, sticky="ew", padx=12, pady=(12, 6))
+        tk.Label(header, text="\U0001f50d  Search Results", bg=CARD, fg=TEXT, font=(FONT_SEMIBOLD, 12)).pack(side="left")
         self.results_count_var = tk.StringVar(value="")
-        tk.Label(header, textvariable=self.results_count_var, bg=CARD, fg=MUTED, font=(FONT, 9)).pack(side="right")
+        self.results_count_label = tk.Label(
+            header, textvariable=self.results_count_var, bg=ACCENT_SOFT, fg=ACCENT, font=(FONT_SEMIBOLD, 8), padx=8, pady=3
+        )
+        self.results_count_label.pack(side="right")
 
         results_frame = tk.Frame(parent, bg=CARD)
         results_frame.grid(row=1, column=0, sticky="nsew", padx=(10, 4), pady=(0, 10))
@@ -339,37 +403,46 @@ class MemoryAssistantApp:
         parent.columnconfigure(1, weight=1)
 
     def _build_ai_panel(self, parent: tk.Frame) -> None:
-        tk.Label(parent, text="AI Assistant", bg=CARD, fg=TEXT, font=(FONT, 11, "bold")).pack(
-            anchor="w", padx=10, pady=(10, 2)
+        header = tk.Frame(parent, bg=CARD)
+        header.pack(fill="x", padx=12, pady=(12, 4))
+        tk.Label(header, text="\u2728  AI Assistant", bg=CARD, fg=TEXT, font=(FONT_SEMIBOLD, 12)).pack(side="left")
+        tk.Label(header, text="Gemini", bg=ACCENT_SOFT, fg=ACCENT, font=(FONT_SEMIBOLD, 8), padx=8, pady=3).pack(
+            side="right"
         )
         tk.Label(
             parent,
-            text="Ask anything about your saved memories. Answers come only from what you saved.",
+            text="Ask anything about your saved memories. Answers come only from what you saved - nothing invented.",
             bg=CARD,
             fg=MUTED,
             font=(FONT, 8),
-            wraplength=300,
+            wraplength=320,
             justify="left",
-        ).pack(anchor="w", padx=10, pady=(0, 6))
+        ).pack(anchor="w", padx=12, pady=(0, 8))
 
         self.ai_transcript = scrolledtext.ScrolledText(
-            parent, wrap="word", font=(FONT, 9), bg=FIELD, fg=TEXT, relief="flat", padx=6, pady=6
+            parent, wrap="word", font=(FONT, 9), bg=FIELD, fg=TEXT, relief="flat", padx=8, pady=8
         )
-        self.ai_transcript.pack(fill="both", expand=True, padx=10, pady=(0, 8))
+        self.ai_transcript.pack(fill="both", expand=True, padx=12, pady=(0, 8))
         self.ai_transcript.configure(state="disabled")
 
         quick = tk.Frame(parent, bg=CARD)
-        quick.pack(fill="x", padx=10, pady=(0, 6))
-        self.summarize_button = ttk.Button(quick, text="Summarize Selected", command=self.on_summarize_selected)
-        self.summarize_button.pack(side="left", padx=(0, 4), pady=2)
-        self.related_button = ttk.Button(quick, text="Summarize Related", command=self.on_summarize_related)
-        self.related_button.pack(side="left", padx=4, pady=2)
-        self.keypoints_button = ttk.Button(quick, text="Key Points", command=self.on_key_points)
-        self.keypoints_button.pack(side="left", padx=4, pady=2)
+        quick.pack(fill="x", padx=12, pady=(0, 6))
+        quick.columnconfigure(0, weight=1)
+        quick.columnconfigure(1, weight=1)
+        self.summarize_button = ttk.Button(
+            quick, text="Summarize Selected", command=self.on_summarize_selected, style="Ghost.TButton"
+        )
+        self.summarize_button.grid(row=0, column=0, sticky="ew", padx=(0, 4), pady=2)
+        self.related_button = ttk.Button(
+            quick, text="Summarize Related", command=self.on_summarize_related, style="Ghost.TButton"
+        )
+        self.related_button.grid(row=0, column=1, sticky="ew", padx=(4, 0), pady=2)
+        self.keypoints_button = ttk.Button(quick, text="Key Points", command=self.on_key_points, style="Ghost.TButton")
+        self.keypoints_button.grid(row=1, column=0, columnspan=2, sticky="ew", padx=0, pady=2)
         self._ai_widgets.extend([self.summarize_button, self.related_button, self.keypoints_button])
 
         input_row = tk.Frame(parent, bg=CARD)
-        input_row.pack(fill="x", padx=10, pady=(0, 10))
+        input_row.pack(fill="x", padx=12, pady=(0, 12))
         input_row.columnconfigure(0, weight=1)
         self.ai_input = ttk.Entry(input_row, font=(FONT, 10))
         self.ai_input.grid(row=0, column=0, sticky="ew", padx=(0, 6), ipady=4)
@@ -380,20 +453,34 @@ class MemoryAssistantApp:
 
     def _build_status_bar(self) -> None:
         bar = tk.Frame(self.root, bg=BG)
-        bar.pack(fill="x", padx=16, pady=(0, 10))
+        bar.pack(fill="x", padx=22, pady=(0, 12))
+        inner = tk.Frame(bar, bg=CARD, highlightbackground=BORDER, highlightthickness=1)
+        inner.pack(fill="x")
         self.status_var = tk.StringVar(value="Ready")
+        self.status_dot = tk.Label(inner, text="\u25cf", bg=CARD, fg=MUTED, font=(FONT, 9))
+        self.status_dot.pack(side="left", padx=(12, 6), pady=7)
         self.status_label = tk.Label(
-            bar, textvariable=self.status_var, bg=BG, fg=MUTED, font=(FONT, 9), anchor="w", wraplength=900, justify="left"
+            inner,
+            textvariable=self.status_var,
+            bg=CARD,
+            fg=MUTED,
+            font=(FONT, 9),
+            anchor="w",
+            wraplength=1000,
+            justify="left",
         )
-        self.status_label.pack(fill="x")
+        self.status_label.pack(side="left", fill="x", expand=True, padx=(0, 12), pady=7)
 
     # ------------------------------------------------------------------
     # Status + feedback
     # ------------------------------------------------------------------
     def _set_status(self, message: str, kind: str = "info") -> None:
         colors = {"success": SUCCESS, "error": ERROR, "info": MUTED}
+        color = colors.get(kind, MUTED)
         self.status_var.set(message)
-        self.status_label.configure(fg=colors.get(kind, MUTED))
+        self.status_label.configure(fg=color)
+        if hasattr(self, "status_dot"):
+            self.status_dot.configure(fg=color)
 
     def set_status(self, message: str, kind: str = "info") -> None:
         self._set_status(message, kind)
@@ -470,7 +557,23 @@ class MemoryAssistantApp:
     # ------------------------------------------------------------------
     def append_ai(self, speaker: str, message: str) -> None:
         self.ai_transcript.configure(state="normal")
-        self.ai_transcript.insert("end", f"\n{speaker}:\n{message.strip() or '(no content)'}\n")
+        role = speaker.lower().replace(" ", "_")
+        speaker_tag = f"{role}_speaker"
+        body_tag = f"{role}_body"
+        # Tag styling (created once per role; Tkinter ignores duplicates).
+        if speaker == "You":
+            color = ACCENT
+        elif speaker == "Sources":
+            color = MUTED
+        else:
+            color = SUCCESS
+        try:
+            self.ai_transcript.tag_configure(speaker_tag, foreground=color, font=(FONT_SEMIBOLD, 9), spacing1=10)
+            self.ai_transcript.tag_configure(body_tag, foreground=TEXT, font=(FONT, 9), spacing3=4, lmargin1=4, lmargin2=4)
+        except tk.TclError:
+            pass
+        self.ai_transcript.insert("end", f"\n{speaker}:\n", speaker_tag)
+        self.ai_transcript.insert("end", f"{message.strip() or '(no content)'}\n", body_tag)
         self.ai_transcript.see("end")
         self.ai_transcript.configure(state="disabled")
 
