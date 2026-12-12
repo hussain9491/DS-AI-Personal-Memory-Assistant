@@ -1,361 +1,330 @@
 # AI Personal Memory Assistant
 
-## Project Overview
+## Project title and overview
 
-**AI Personal Memory Assistant** is a simple, beginner-friendly desktop application (Python + Tkinter)
-that lets a user save personal notes, ideas, reminders, categorized + tagged information and memories,
-find them again, and ask AI questions about them. Saved memories live in a single local JSON file -
-no database, no cloud sync, no accounts.
+**AI Personal Memory Assistant** is a complete local web application for saving personal
+notes, reminders, ideas, tagged information, categorized memories, searching them, and using
+Google Gemini for natural-language answers, summarization, related-note synthesis, key-point
+extraction, and keyword extraction. The interface is a separate **React + TypeScript + Vite +
+Tailwind CSS v4 + shadcn/ui** frontend in `GUI-frontend/`; Python supplies persistence,
+retrieval, data structures, API routes, and Gemini integration. No database or cloud service is
+used. Gemini is the only optional external API and requires `GEMINI_API_KEY`; local memories,
+editing, and keyword search work without it. AI responses are strictly grounded in saved
+memories and must not invent unsaved information.
 
-The project demonstrates practical Data Structures (**Trie**, **Dictionary / Hash Table**, **Lists**)
-in a real application, integrated with **Google Gemini** (Google GenAI SDK) for natural-language
-understanding, grounded answering, summarization and keyword extraction. A strict rule is enforced
-in every Gemini prompt: **answers and summaries may only use information that exists in the user's
-saved memories; nothing may be invented.**
+The original Tkinter implementation remains in `memory_assistant/app.py`; `python main.py`
+now starts the production web interface. The legacy desktop UI can be launched with
+`python -m memory_assistant.app`.
 
-## Final Application Functionality
+## Final application functionality
 
-### Memory management
-- **Create memories** - title (required), content (required), category (default *General*),
-  free-form comma-separated **tags**. Each memory receives a **unique ID** (UUID4 hex) and a
-  **creation date** (ISO timestamp).
-- **View all memories** - dashboard lists every saved memory (title, category, created date);
-  click any row to read it.
-- **Read individual memories** - full title, content, category, tags, keywords, creation date
-  shown in the editor + results preview.
-- **Edit memories** - change title, content, category, tags of any saved memory; changes autosave
-  and the search index is rebuilt.
-- **Delete memories** - removes a memory after confirmation; dictionary + Trie + JSON are updated.
-- **Autosave** - every create / edit / delete is written to disk immediately; memories are loaded
-  automatically when the app starts; data survives restarts.
-- **Clear feedback** - status bar shows success / error / info messages for every operation;
-  validation errors (empty title / content), storage errors, AI errors and empty results are
-  reported, never crash.
+### Memories
+- **Create** a memory: title *(required)*, content *(required)*, category *(default General)*,
+  comma-separated tags; auto-generated **unique UUID id**, **creation timestamp**, and locally
+  extracted searchable keywords.
+- **View** all saved memories, individual full memories, category, tags, keywords, created date;
+  dashboard + search-results views; recent memories; category + tag statistics.
+- **Edit** title, content, category, tags; `Save Changes`; selection syncs between lists/editor;
+  reset with `Clear`; `New` creates a fresh memory.
+- **Delete** selected memory with confirmation; removes dictionary entry + trie ids + JSON;
+  `Dialog` + toast + status feedback.
+- **Autosave** after add/edit/delete; restore on startup; data persists after closing.
+- **Validation + feedback** for required fields, empty results, invalid JSON, storage errors,
+  AI unavailable, API errors, successful actions, busy state.
 
-### Search
-- **Keyword + title search** - case-insensitive matching over titles, content, category, tags and
-  auto-extracted keywords; query tokens match content, full phrases match anywhere; ranked results
-  (title matches > tag/category/keyword matches > content matches; shorter natural-language
-  stopwords are ignored for matching).
-- **Prefix search powered by the Trie** - `store.search_title_prefix("Py")` finds memories whose
-  titles/keywords/tags contain words starting with `Py`, e.g. *Python Project* and
-  *Python Learning Notes*. Searching `Py`, `py`, `Pyt`, `Python`... all work.
-- **Natural-language retrieval** - `store.retrieve_for_ai("What did I save about my Python project?")`
-  extracts meaningful query terms, returns the most relevant saved memories (best match first),
-  returns an empty list for no match; a looser per-token fallback is tried before giving up.
-- **Clear + restore search** - *Clear* removes the query and shows all memories again.
-- **Search results section** - matching memories listed (title, category, tags) with a full preview;
-  selecting a result loads it into the editor.
+### Search + organization
+- Case-insensitive title + content + keyword search.
+- **Trie prefix search**: `Py` finds `Python Project`, `Python Learning Notes`, etc.
+- Categories + tags + automatically extracted keywords; suggested existing categories.
+- Relevance scoring across title, full title phrase, content, tag, category, keyword,
+  trie-prefix matches; exact + per-token matching.
+- Natural-language stopword filtering; retrieval returns up to N best matching memories;
+  per-token fallback; empty query returns memories; no-match returns an empty result.
+- `search_keyword`, `search_title_prefix`, `retrieve_for_ai`, `find_relevant`, `related`,
+  `related_memories`, `categories`, `all_tags`, `keyword_suggestions`.
+- Related memories use shared tags, non-general category, shared keywords, shared title words,
+  relevance-search top-up; results exclude the original and generic stopword collisions.
+- Search results section with titles, categories, tags, count + query; click to view/edit;
+  `Clear` restores memories.
 
-### AI assistant (Gemini)
-In the AI panel the user can type any question, e.g. *"What did I save about my Python project?"*
-- **Ask AI** (also **Ask AI** in the top search bar, Enter key, or a question piped from search):
-  relevant memories are retrieved locally first; only those retrieved memories are sent to Gemini
-  with strict instructions to answer **only** from them, say when information is not in the saved
-  memories, and never invent facts. Sources (memory titles used) are shown under each answer.
-  Empty retrieval returns a friendly "no relevant saved memories" message; no Gemini call is made.
-- **Summarize Selected** - concise summary of the currently selected memory, grounded only in it.
-- **Summarize Related** - finds *related* memories (shared tags, category, keywords, title words;
-  or query/selected topic retrieval), summarizes them *together*, combining overlapping points
-  while keeping what is actually written; lists which related notes were used.
-- **Key Points** - extracts the most important points (bullets) from the selected memory + related
-  notes, or from memories retrieved for a query, or from recent memories.
-- **AI: Extract Keywords** (editor) - Gemini extracts up to 8 concise keywords/short keyphrases
-  from the current title + content + tags; merged into the tags field. A local frequency-based
-  keyword extractor is used when Gemini is unavailable or errors. Saved keywords are also
-  auto-extracted locally for every memory and indexed for search.
-- **Find relevant information** - natural-language Q&A + retrieval + *Summarize Related* /
-  *Key Points* cover "find what I saved about X"; matching memories always appear in Search Results.
-- **Organization** - categories (editable, previously used values suggested) + tags + searchable
-  keywords; related-note discovery uses shared metadata.
-- **Graceful degradation** - without `GEMINI_API_KEY`, without the `google-genai` package, with a
-  network/API error, with an empty Gemini response, or with empty search results, a clear message
-  is shown; **all local saving, editing, deleting, keyword search and JSON persistence keep
-  working.** AI requests run in background threads; the window stays responsive; a busy indicator
-  blocks duplicate AI calls. Error messages scrub the API key. Gemini calls are only made when a
-  key is configured.
+### AI assistant
+- Natural-language `Ask AI`, e.g. `What did I save about my Python project?`
+- Local retrieval first; top relevant saved memories + user query in a strict Gemini prompt.
+- Answer **only** from retrieved saved memories; no invented facts; explicitly say insufficient
+  information; mark partial support; keep what is actually in notes; concise organized output;
+  attribute memory titles; retrieved source titles displayed.
+- If retrieval finds nothing, return `EMPTY_RESULTS_MESSAGE`; no Gemini call; friendly empty UI.
+- `answer`, `answer_query`, `natural_language_search`.
+- **Summarize Selected**: `summarize_memory(memory)`; concise, single-memory only.
+- **Summarize Related**: find related notes or retrieve by query/selected memory;
+  `summarize_many(memories, query, mode="summary")`; combine overlap; retain differences;
+  list sources; selected + related memories; query fallback; recent memories.
+- **Key Points**: `summarize_many(..., mode="key_points")`; important points as bullets;
+  selected + related, query retrieval, or recent memories; only supported details.
+- **Find relevant information**: ranked retrieval + answer + source list + `mode="find"`
+  backend support + related/key-points UI.
+- `key_points`, `find_relevant`.
+- **AI Keywords**: `extract_keywords(text, max_keywords=8)`; concise words/short keyphrases;
+  no invented topics; JSON-list request; tolerant parsing (code fences, JSON, lists,
+  comma/newline output, duplicates, case); merge into tags; local frequency extraction fallback;
+  `merge_keywords`. Local keywords are always built + indexed; Gemini extraction used when keyed.
+- Gemini calls run asynchronously in browser; server uses background-safe per-request work;
+  busy blocks duplicate AI requests; local CRUD remains available if AI fails.
+- **Missing key**, missing `google-genai`, construction error, network error, invalid key,
+  rate/API error, empty response, invalid keyword output, empty memories, invalid query:
+  friendly `AIUnavailable` / HTTP error / UI message; no secret in output; no crash.
+- `_safe_error` scrubs API key; `last_error`, `init_error`, `available`, `unavailable_reason`,
+  `status_message`. `GEMINI_MODEL` overrides model; default `gemini-3.5-flash`.
 
-### Interface
-Single-window modern (ttk "clam" theme, elevated cards, violet/indigo accent `#635bff`,
-brand mark, status pills, icons, refined typography + spacing, clear hierarchy) interface:
-1. **Header** - app title, tagline, saved-memory count, Gemini status, current model.
-2. **Search bar** - query field + *Search* + *Ask AI* + *Clear*.
-3. **Dashboard (left)** - *Saved Memories* list (title / category / created) + *+ New*.
-4. **Editor (center top)** - *Create / Edit Memory*: title, category, tags, content, created date;
-   *Add Memory* / *Save Changes*, *Delete*, *AI: Extract Keywords*, *Clear*.
-5. **Search Results (center bottom)** - results list + preview; count + query shown.
-6. **AI Assistant (right)** - scrollable transcript (You / Assistant / Sources); question field +
-   *Ask AI*; *Summarize Selected*; *Summarize Related*; *Key Points*.
-7. **Status bar** - color-coded feedback (green success / red error / gray info).
+## Technologies and libraries used
 
-## Technologies and Libraries
+### Backend
+- **Python 3.10+**
+- **Google GenAI SDK** `google-genai`, `genai.Client`,
+  `client.models.generate_content(model=..., contents=...)`, `response.text`
+- **Google Gemini API**
+- `Memory` dataclass
+- `MemoryStore`, `Trie`, `JsonStorage`
+- `json`, `uuid`, `re`, `threading`, `http.server`, `pathlib`, `mimetypes`, `urllib`,
+  `queue`, `os`, `webbrowser`, `argparse`, `datetime`
+- `Counter`, `set`, lists, dictionary
+- `python-dotenv` + `_simple_dotenv` fallback
+- `.env`: `GEMINI_API_KEY`, `GEMINI_MODEL`, `MEMORY_DATA_FILE`
+- Standard `unittest`
 
-- **Python 3.10+** (developed on 3.14); no type-checking framework required.
-- **Tkinter** (+ `ttk`, `scrolledtext`, `messagebox`) - lightweight standard-library GUI.
-- **Google GenAI SDK** (`google-genai`, `from google import genai`) - Gemini API integration.
-- **Gemini model** - `gemini-3.5-flash` by default; override with `GEMINI_MODEL`.
-- **python-dotenv** - reads `GEMINI_API_KEY` / optional settings from `.env`
-  (a tiny built-in `.env` reader is used as fallback); a minimal `.env` reader fallback exists.
-- **Python standard library** - `json`, `uuid`, `re`, `dataclasses`, `pathlib`, `os`, `threading`,
-  `queue`, `collections.Counter`, `datetime`, `unittest`.
-- **No database** - no SQL / PostgreSQL / MongoDB / Firebase / Neon / SQLite; no paid APIs;
-  JSON file storage only.
+### Frontend
+- **React 19**
+- **TypeScript**
+- **Vite**
+- **Tailwind CSS v4**
+- **shadcn/ui** components: `Button`, `Card`, `CardHeader`, `CardTitle`, `CardDescription`,
+  `CardContent`, `Input`, `Textarea`, `Badge`, `Tabs`, `TabsList`, `TabsTrigger`,
+  `TabsContent`, `ScrollArea`, `Separator`, `Dialog`, `DialogContent`, `DialogHeader`,
+  `DialogTitle`, `DialogDescription`, `DialogFooter`, `Toaster`
+- shadcn **Radix UI** primitives; shadcn preset `radix-nova`; `components.json`
+- **Lucide React** icons
+- **Sonner** notifications
+- **ThemeProvider** light/dark; dark black + dark-green default; `d` shortcut
+- **Space Grotesk** + **Geist Variable** fonts
+- `@/*` source alias
+- `fetch`, `FormData` not required; JSON requests
+- `crypto.randomUUID`, `localStorage` theme only (memories remain server-side JSON)
 
-## Data Structures Implemented and Their Actual Roles
+### Legacy UI
+- Tkinter + ttk + `scrolledtext` + `messagebox`
+- Existing tests + GUI features retained
 
-### 1. Trie (prefix tree) - `memory_assistant/trie.py`
-- `TrieNode.children: dict[str, TrieNode]`, `memory_ids: set[str]`, `is_word_end`.
-- `Trie.insert(word, memory_id)` stores each word (lowercased) and records `memory_id` at every
-  node along the word's path, so `search_prefix(prefix) -> list[memory_id]` is a single walk
-  **O(len(prefix))**; returns matching ids sorted, `[]` when no word starts with the prefix.
-- `find_words_with_prefix(prefix)` returns full-word suggestions; `contains_word`;
-  `clear()` / `rebuild(entries)`.
-- **Fed by `MemoryStore`**: every memory contributes tokens from its **title**, **category**,
-  **tags**, and auto-extracted **keywords**. `MemoryStore.search_title_prefix("Py")` returns
-  memories whose titles/keywords/tags contain words beginning with `Py`. The phrase example:
-  *Py* -> *Python Project*, *Python Learning Notes*.
-- The whole Trie is rebuilt from scratch after add / edit / delete, so it can never go stale;
-  every id in the Trie always exists in the dictionary.
+## Data Structures implemented and actual roles
 
-### 2. Dictionary / Hash Table - `MemoryStore.memories`
-- `memories: dict[memory_id -> Memory]`. Unique ids (UUID4 hex).
-- `get_memory(id)`, `add_memory(...)`, `update_memory(...)`, `delete_memory(...)`,
-  `list_memories()`, `count()`. Direct id lookup is O(1) average; the Trie returns ids which are
-  then dereferenced through this dictionary. `MemoryStore` also caches nothing else - JSON is the
-  only persistence.
-
-### 3. Lists
-- `list_memories() -> list[Memory]`, `search(...) -> list[Memory]`, `search_keyword(...)`,
-  `retrieve_for_ai(...) -> list[Memory]`, `related(...) -> list[Memory]`, `related_memories(...)`.
-- Search results are scored `list[(score, Memory)]`, sorted, returned as a plain list;
-  ranking checks title hits, tag/category hits, keyword hits (exact + Trie **prefix** + substring),
-  content hits. `merge_keywords`, `normalize_tags`, keyword lists, tag lists, category lists.
-- AI context is `list[Memory]`; related-note groups are `list[Memory]`; results shown in the UI
-  are lists rendered into Treeviews.
-- `Memory.tags: list[str]`, `Memory.keywords: list[str]`; internally `search` uses id **sets**
-  for trie candidates + **dicts** for fast checks, but collections returned are lists.
-
-### Supporting classes
-- `Memory` (dataclass): `id`, `title`, `content`, `category`, `tags`, `created_at`, `keywords`;
-  `to_dict()` / `from_dict()` (robust, fills defaults, rejects junk); `display_title`.
-- `MemoryStore`: owns `memories` + `trie` + `storage`; `rebuild_keywords(memory)` uses
-  `local_keywords(...)` frequency extraction + title/tag weighting; keywords are refreshed on
-  add/edit; `related()` scores shared tags/category/keywords/title words (generic stopwords
-  filtered) + relevance-search top-up; `categories()`, `all_tags()`, `keyword_suggestions()`.
-
-## AI Integration (Gemini API)
-
-- **SDK + client**: `genai.Client(api_key=os.environ["GEMINI_API_KEY"])`;
-  calls `client.models.generate_content(model=..., contents=prompt)`; reads `response.text`.
-- **Key configuration**: `.env` file in project root with `GEMINI_API_KEY=your_api_key_here`
-  (see `.env.example`); `load_environment()` loads it without overwriting existing environment
-  variables; key is **never hardcoded** in source; not printed or sent anywhere except Gemini;
-  error strings are scrubbed of the key. `GEMINI_MODEL` optionally overrides the model;
-  `MEMORY_DATA_FILE` optionally relocates `memories.json`.
-- **Grounding**: `GROUNDING_RULES` prepended to every prompt. Gemini is instructed:
-  answer ONLY from provided memories; never invent facts, names, dates or details; say when
-  information is not in saved memories; mark partial answers; suggest what note would help;
-  stay concise; attribute memory titles; refer to memories by title; no claims outside provided
-  memories. Retrieved memory blocks include title, category, tags, created date, content
-  (truncated per-memory); nothing from outside the user's memories is added.
-- **Answer generation**: `answer(query, memories)` / `answer_query` / `natural_language_search`;
-  natural-language queries are first matched locally; top-N relevant memories passed in;
-  no retrieval -> `EMPTY_RESULTS_MESSAGE`, no API call; missing key / SDK error / API error /
-  empty response -> `AIUnavailable` with a friendly message.
-- **Summarization**: `summarize_memory(memory, mode="summary"|"key_points")`;
-  `summarize_many(memories, query="", mode="summary"|"key_points"|"find", max_memories=...)`;
-  `key_points(memories, query="")`; `find_relevant(query, memories)`. Prompts require staying
-  strictly inside the provided notes; summarizing one note; summarizing multiple related notes;
-  combining overlaps; extracting important points; finding relevant information; `max_memories`
-  caps context size. Empty memories -> friendly message; no invention instructions repeated.
-- **Keyword extraction**: `extract_keywords(text, max_keywords=8, fallback=True)` returns
-  `list[str]`; Gemini is asked for a JSON list of concise keywords/short keyphrases that appear
-  in / clearly describe the note, no invented topics; response parsing tolerates code fences,
-  JSON lists, numbered/bulleted lists, comma-separated output, duplicates, case; local
-  `local_keywords(...)` frequency extraction is used as fallback (and always used for on-disk
-  `memory.keywords` indexing). Every memory's `keywords` field is auto-populated; users can merge
-  AI-extracted keywords into tags.
-- **Natural-language query understanding**: stopword filtering + tokenization + prefix/substring
-  retrieval + relevance scoring feed Gemini; Gemini itself re-reads the user's question and
-  answers in plain language; nothing outside saved memories is added.
-- **Error handling**: missing `GEMINI_API_KEY`, missing `google-genai`, client construction
-  failure, network/API exceptions, empty responses, invalid keyword JSON, empty results,
-  invalid queries - all handled gracefully with status + transcript messages. Local features
-  are independent of Gemini. `AIAssistant.status_message()`, `available`, `unavailable_reason`,
-  `last_error`. Conversation context isn't sent across turns; each query retrieves fresh context.
-
-## Local JSON Storage
-
-- **File**: `memories.json` in project root (created automatically on first save; existing file
-  loaded on startup); relocate with `MEMORY_DATA_FILE`.
-- **Shape**:
-  ```json
-  {
-    "memories": [
-      {
-        "id": "unique-hex-id",
-        "title": "...",
-        "content": "...",
-        "category": "General",
-        "tags": ["python", "exam"],
-        "created_at": "2024-01-02T10:00:00",
-        "keywords": ["python", "exam", "..."]
-      }
-    ],
-    "saved_at": "2024-01-02T10:05:00"
-  }
-  ```
-  A bare top-level list is also accepted on load. `saved_at` is informational.
-- **Autosave**: `add_memory`, `update_memory`, `delete_memory` (and `clear`) call `_persist()`
-  -> `JsonStorage.save(...)`, which writes JSON `indent=2`, `ensure_ascii=False`, creates parent
-  directories, writes `memories.json.tmp`, then `os.replace(...)` for an **atomic** update.
-  Changes are flushed immediately; nothing depends on in-memory-only state; data persists after
-  closing. Save failure raises `StorageError`, shown to user; in-memory data isn't corrupted.
-- **Load**: `JsonStorage.load()` returns `[]` when the file is **missing**, **empty**,
-  **corrupt**, **wrong shape**, or unreadable; individual invalid entries are skipped;
-  duplicate ids de-duplicated; missing fields are defaulted (new id, *General*, empty
-  tags/keywords, current timestamp); a **backup** `memories.json.bak` is copied aside for
-  invalid-JSON / undecodable / wrong-shape files when possible; a non-fatal `warning` is shown
-  in the status bar; the app starts empty rather than crashing. Loaded memories rebuild the
-  Trie + dictionary; keywords saved in JSON are retained.
-- **No secrets in storage**: only memories + tags + keywords + timestamps; no API key is written
-  to `memories.json`. The API key lives only in `.env` / environment.
-
-## User Experience
-
-- **Simple, clean, modern** styling; clear section titles; readable fonts; padded cards;
-  scrollable lists + content; disabled *Delete* until something is selected; button labels change
-  (*Add Memory* vs *Save Changes*); *New*/*Clear* reset the form; category combobox with
-  existing categories; comma-separated tags; placeholder hints; transcript of AI conversation
-  with **You** / **Assistant** / **Sources**; dashboard + results stay in sync after every
-  change; search results preview; creation date shown; Gemini status + memory count in header;
-  status bar feedback (success green / error red / info gray); confirmation dialog before
-  delete; friendly empty states; graceful messages for missing key / API error / no results;
-  window 1320x840, minimum 1040x680; runs offline for local features.
-- **Typical interaction**:
-  1. `python main.py`
-  2. *+ New* -> title *Python Project*, category *Education*, tags *python, university*,
-     content *"Building a memory assistant with a Trie + dictionary; submit Friday."* ->
-     *Add Memory* -> status *Memory "Python Project" saved.*
-  3. Search `Py` -> *Python Project*, *Python Learning Notes*; or `python project`.
-  4. Ask AI *"What did I save about my Python project?"* -> grounded answer + sources.
-  5. *Summarize Selected* / *Summarize Related* / *Key Points*.
-  6. Edit title/tags/content + *Save Changes*; *Delete* + confirm; restart - data still there.
-
-### Example interactions
+### Trie — `memory_assistant/trie.py`
+```text
+TrieNode.children: dict[char -> TrieNode]
+TrieNode.memory_ids: set[memory_id]
+TrieNode.is_word_end: bool
 ```
-User: Save "Python Project": building a Trie + dictionary app for Data Structures; tag python, exam
-App : Memory "Python Project" saved.  (category, tags, created date shown; keywords auto-extracted)
+- `insert(word, memory_id)` lowercases words; ids are stored at each prefix node.
+- `search_prefix(prefix) -> list[memory_id]`; **O(len(prefix))**; `[]` for no match;
+  `find_words_with_prefix`, `contains_word`, `clear`, `rebuild`, `len`.
+- `MemoryStore._rebuild_index` inserts **title words + category + tag + keyword words**.
+- `MemoryStore.search_title_prefix` resolves returned ids through dictionary; scoring search
+  unions trie candidates with content scans; `Py` finds `Python Project` because its `Python`
+  word begins with `Py`.
+- Rebuild after every mutation keeps trie + dictionary + JSON consistent; no stale ids.
 
-User: Py
-App : Search Results: Python Project, Python Learning Notes      (Trie prefix match)
-
-User: What did I save about my Python project?
-AI  : Based on your saved memories ... Trie prefix search, dictionary id lookup, lists for
-      results, local JSON, deadline Friday ... Sources: Python Project
-      (only what is actually in your notes; if it's not saved, it says so)
-
-User: Summarize Selected
-AI  : concise summary of the selected note only
-
-User: Summarize Related
-AI  : combined summary of related notes (shared tags/category/keywords); lists notes used
-
-User: Key Points
-AI  : bullet list of important points from selected + related memories
-
-User: What did I save about my submarine holiday in Antarctica?
-AI  : No relevant saved memories / not in your saved memories - nothing is invented
-
-(no GEMINI_API_KEY)
-App : AI features need a Gemini API key... Local saving, editing, deleting, keyword search
-      still work.   (nothing crashes)
+### Dictionary / Hash Table — `MemoryStore.memories`
+```python
+memories: dict[memory_id -> Memory]
 ```
+- Unique id key; `get_memory`, `add_memory`, `update_memory`, `delete_memory`, `list_memories`;
+  O(1) average lookup; id generated with `uuid.uuid4().hex`.
+- Values serialize with `Memory.to_dict`; invalid saved ids receive safe defaults on loading;
+  duplicate ids de-duplicated.
+- **Memory fields**: `id`, `title`, `content`, `category`, `tags`, `created_at`, `keywords`.
+- `normalize_tags`, `merge_keywords`, `local_keywords`; tags are trimmed, empties removed,
+  case-insensitive duplicates removed; `created_at` ISO local timestamp seconds.
 
-## How to Run
+### Lists
+- `list_memories() -> list[Memory]`, `list_all`, `search`, `search_keyword`, `search_title_prefix`,
+  `retrieve_for_ai`, `find_relevant`, `related`, `related_memories`.
+- Search results list; `(score, memory)` ranking; sorted output; top-N `limit`;
+  related-note list; retrieved-memory list; source list; query-token list; result lists in web UI.
+- `tags: list[str]`, `keywords: list[str]`, `categories`, `all_tags`, keyword output lists.
+- No replacement with database queries; dictionary + trie + lists are used in actual logic.
 
-```bash
-pip install -r requirements.txt      # google-genai + python-dotenv (tkinter ships with Python)
-cp .env.example .env                 # then set GEMINI_API_KEY=your_api_key_here
-python main.py
+### JSON storage
+Auxiliary persistence, not a replacement for required in-memory structures.
+
+## AI integration and Gemini API functionality
+
+### Configuration
+```env
+GEMINI_API_KEY=your_api_key_here
+GEMINI_MODEL=gemini-3.5-flash   # optional
 ```
+- `load_env()` in `web_app.py`; `load_environment()` in legacy app; `.env` at project root;
+  no overwriting existing environment values; `.env.example`; no hardcoded key; `.gitignore`.
+- Key only sent to Gemini client; not sent in memories; not logged; `***` scrubbing.
 
-- Python 3.10+; Tkinter must be installed (Windows/macOS usually; Linux: `sudo apt install python3-tk`).
-- Without `GEMINI_API_KEY`, everything local works; AI buttons show a clear message.
-- Optional: `GEMINI_MODEL=...`, `MEMORY_DATA_FILE=...`.
+### Grounding prompts
+`GROUNDING_RULES` requires Gemini to:
+1. answer only from provided saved memories;
+2. never invent/guess facts, names, dates, events, details;
+3. say if memories don’t contain enough information;
+4. suggest what kind of note would help when appropriate;
+5. mark partial answers;
+6. reorganize/condense/short-quote only actual content;
+7. not claim outside knowledge;
+8. concise, organized, beginner-friendly output;
+9. attribute memory titles.
 
-### Tests
-```bash
-python -m unittest discover -s tests -v
+`format_memory_context(memories)` formats title/category/tags/created/content; per-memory
+truncation; no hidden external context. User query and retrieved memories are separated in
+prompt. Empty results short-circuit. Gemini receives no unsaved memories. Summarization prompts
+separately require summary vs key-points vs find tasks and forbid outside additions.
+
+### Gemini API calls
+`_generate(prompt)` calls `client.models.generate_content`, returns non-empty `.text`, converts
+SDK exceptions to `AIUnavailable`, scrubs key, shortens diagnostic output. No paid API;
+Gemini access depends on user's available API key + model + quota + network. Retrieval is local
+and Gemini doesn’t replace Trie/dictionary; Gemini receives already retrieved information.
+
+## Local JSON storage
+
+**`memories.json`**, UTF-8, human-readable, no SQL. `MEMORY_DATA_FILE` optional.
+```json
+{
+  "memories": [
+    {
+      "id": "unique-hex-id",
+      "title": "...",
+      "content": "...",
+      "category": "General",
+      "tags": ["tag"],
+      "created_at": "2024-01-02T10:00:00",
+      "keywords": ["keyword"]
+    }
+  ],
+  "saved_at": "..."
+}
 ```
-28 tests: Trie correctness incl. the *Py* / *Python Project* + *Python Learning Notes* example;
-keyword + tag normalization; dictionary CRUD; validation; search incl. natural-language retrieval;
-related notes; categories/tags; Trie<->dictionary consistency; prefix + keyword + phrase search;
-persistence reload; missing / empty / corrupt / wrong-shape / partially-invalid JSON + backup;
-autosave; Gemini grounding prompts; query + memory inclusion; no-invention instructions;
-summarization modes; keyword parsing + local fallback; API error conversion; secret scrubbing;
-missing key; empty results; fake-Gemini + real Tkinter GUI tests (create / view / edit / delete /
-search / AI ask / summarize widgets / async flow / graceful errors); GUI tests skipped
-automatically when no display is available. A live check against the Gemini API was performed
-with a real key (answer, summarize, related, key-points, keyword extraction, no-invention,
-end-to-end GUI) when network + key were available.
+- `JsonStorage.load`: missing/empty files -> `[]`; invalid JSON -> `[]`; wrong shape -> `[]`;
+  read/unicode errors -> `[]`; invalid entries skipped; fields defaulted; valid entries loaded;
+  `warning`; optional `.bak`; invalid `memories` type handled; top-level list accepted.
+- `JsonStorage.save`: JSON `indent=2`, `ensure_ascii=False`, temp `.tmp`, `os.replace`;
+  parent directories; `StorageError`; called automatically by `_persist`.
+- `saved_at`; `created_at`; no external DB; no API key in JSON.
+- Web handlers lock shared store mutations/retrieval; atomic writes prevent partial JSON but not
+  concurrent independent processes; local single-user scope.
+- `memories.json.bak`, `memories.json.tmp`, `.env`, `__pycache__`, generated `dist`, node caches
+  are ignored appropriately; user data isn’t intentionally overwritten.
 
-## Project Structure
+## Final user experience + interface description
 
+### Modern web GUI
+```text
+Fixed desktop sidebar | Sticky search header | Hero + workspace + status
+Sidebar: Memory Vault, Dashboard, Memories, New Memory, AI Assistant, Categories & Tags,
+         local JSON notice, dark workspace note
+Header: natural-language search, Search, Ask AI, memory count, New, mobile brand
+Hero: PRIVATE SECOND BRAIN, Remember everything. Ask anything., explanation,
+      quick prompts, animated MemoryPulse
+Stats: Saved memories, Categories, Tags, Searchable keywords
+Workspace:
+  Saved Memories / Results tabs + scrolling + empty states + recent
+  Create / Edit + title/category/tags/content + created + validation +
+      Add Memory / Save Changes / AI Keywords / Clear / Delete
+  AI Assistant + Gemini status + scrolling transcript + sources +
+      Summarize / Related / Key Points + question + Send
+Footer + floating status + confirmation dialog + toasts
 ```
-main.py                          entry point: python main.py
-memory_assistant/
-    __init__.py
-    app.py                       Tkinter GUI + .env loading + main()
-    memory_store.py              MemoryStore: dictionary + Trie + lists + search + CRUD
-    trie.py                      Trie / TrieNode prefix index
-    models.py                    Memory dataclass, ids, timestamps, tag normalization
-    keywords.py                  tokenize, stopwords, local keyword extraction, merge
-    storage.py                   JsonStorage: atomic JSON load/save, corrupt-file handling
-    ai_assistant.py              AIAssistant: Gemini prompts + calls + keyword extraction
-tests/test_core.py               unittest suite
-requirements.txt                 google-genai, python-dotenv
-.env.example                     configuration template
-memories.json                    created automatically; your saved memories
-project.md                       this documentation
-Readme.md                        user-facing documentation
-agent.md                         original project instructions
+- **Black + dark-green** palette `#030504`, `#080d0a`, `#122118`, `#10b981`, `#34d399`,
+  muted emerald-green, dark green borders/glow, red errors, green success; no random accent.
+- Typography Space Grotesk + Geist; type scale; clean whitespace; radius; shadows; glass;
+  padded professional cards; responsive grids; mobile scrolling; min/max readability.
+- **Animations**: orbiting rings, pulsing core, scan, particles, breathing glow, shimmer,
+  entrances, hover lift, border/glow changes, animated chat, typing, pulse, toast;
+  `prefers-reduced-motion` disables motion; CSS-driven, not distracting.
+- **Interactions**: forms + Enter submission where supported, keyboard focus, labels, safe delete,
+  disabled busy, clear validation, auto source display, smooth scrolling, responsive actions,
+  `d` theme shortcut, clear/reset, tag + category editing, readable dates.
+- Offline local features; AI only needs key; no separate database setup.
+
+### Example user interactions
+```text
+Create:
+  + New → title "Python Project", category "Education", tags "python, project",
+  content "Trie + dictionary + lists + JSON + Gemini; submit Friday" → Add Memory
+
+Search:
+  Py → Python Project / Python Learning Notes
+  python project → ranked matches
+  What did I save about my Python project? → retrieval + Ask AI
+
+AI:
+  Ask AI "What did I save about my Python project?" → answer + Sources
+  Summarize Selected → concise selected-note summary
+  Summarize Related → combined related-note summary + sources
+  Key Points → bullets only from saved content
+  AI Keywords → extracted tags merged into current note
+
+Edit / delete:
+  Select memory → modify → Save Changes
+  Select memory → Delete → confirm
+
+No match:
+  submarine holiday in Antarctica → no saved memories; no invented answer
+
+No Gemini key:
+  local save/edit/delete/search work; AI shows add GEMINI_API_KEY;
+  AI keyword extraction can use local fallback
 ```
 
-## Project Highlights
+## Project highlights
 
-- Real Data Structures, not decoration: Trie prefix lookup + dictionary id lookup + list results
-  drive actual search/retrieval; tested against the spec examples.
-- Retrieval-augmented Gemini: only relevant *retrieved* memories are sent; strict no-invention
-  grounding; sources shown; empty results + missing key + API errors handled.
-- Full local CRUD + organization + autosave + safe JSON with atomic writes + corrupt backups.
-- Honest local retrieval ranking; related-note discovery; keyword auto-extraction (local + Gemini).
-- Responsive async Gemini calls; thread-safe Tkinter updates; clean modern simple UI with
-  complete feedback; beginner-readable code; no database; no paid API; single `.env` key.
+- Real required **Trie + dictionary + list** implementation; efficient prefix + ranked retrieval.
+- Grounded Gemini; source attribution; summarization + keyword extraction; no unsupported claims.
+- Safe atomic local persistence; invalid-data recovery; automatic keyword + trie rebuilding.
+- Complete CRUD + search + organization + natural-language AI.
+- Modern separate production frontend; accessible responsive polished animated dark-green design.
+- Existing memories preserved; tested Python backend + shadcn/React production build; legacy UI.
+- Beginner-readable structure; no unnecessary database/auth/cloud architecture.
 
 ## Limitations
 
-- **Retrieval is keyword/prefix + scoring, not embeddings/vector search**; a query that shares
-  no words with a memory may miss it (Gemini only sees what retrieval finds). Best match
-  quality depends on clear titles + tags + keywords.
-- **Retrieval sends only top-N relevant memories** (default 5; related summaries up to ~8); not
-  your entire database in one prompt; very long memories are truncated in AI context
-  (local search still sees full content); no multi-turn memory inside Gemini - context is
-  re-fetched per question; no conversation-history persistence for the AI transcript.
-- **AI needs internet + valid `GEMINI_API_KEY`**; model availability/rate limits/quality depend
-  on the Gemini account/region; `GEMINI_MODEL` may need adjusting; answers are not guaranteed
-  correct even when grounded - verify important information; Gemini cannot know anything not in
-  your saved memories (by design).
-- **Simple local JSON** - single user, single file; no encryption, no authentication, no
-  concurrent multi-process safety, no backups schedule, no cloud sync; concurrent edits from two
-  windows can overwrite. Atomic write protects against partial writes; `.bak` only for
-  corrupt-load scenarios.
-- **Creation date only** (no last-edited timestamp); category + tag matching is exact-word /
-  prefix + keyword based; local keyword extraction is frequency-based (Gemini extraction is
-  better when keyed); stopword list is English-oriented; search matching is case-insensitive
-  but not spelling-tolerant or synonym-based; content substring matching complements Trie
-  prefix search.
-- Summarization/key-points quality depends on Gemini; local `extract_keywords` fallback is
-  simple; no image/audio memories; no reminders scheduling; no import/export beyond plain JSON;
-  no dark-mode toggle (fixed light modern theme); no undo (delete confirmation instead);
-  keyword extraction button relies on Gemini when configured but never blocks local tagging.
+- Trie/keyword + scoring retrieval, **not embeddings/vector search**; synonyms/spelling variants
+  may miss; natural-language query needs at least meaningful shared terms; retrieval quality
+  depends on clear notes; Gemini can't know unretrieved or unsaved content.
+- Gemini output can be imperfect; verify critical information; no hallucination instruction
+  doesn’t guarantee model perfection; no multi-turn Gemini context; no persisted AI transcript.
+- Top-N retrieval; truncation; summarization context cap; no full-database prompting.
+- Gemini key/network/model/quota dependent; `GEMINI_MODEL` may need changing.
+- Local JSON plaintext; no encryption/auth/multi-user/cloud sync; no concurrent-process locking;
+  no backups schedule; no arbitrary attachments; no reminders scheduling; no last-edited field.
+- Single-memory categories + simple comma-separated tags; no advanced filters; no bulk operations;
+  no undo; no dark screenshot export; light mode available but dark-green intended.
+- Web UI requires Node to build production assets; runtime server itself is standard-library
+  Python. Tkinter legacy requires OS Tk support.
+
+## Run locally
+```bash
+pip install -r requirements.txt
+cd GUI-frontend
+npm install
+npm run build
+cd ..
+# .env in project root: GEMINI_API_KEY=your_api_key_here
+python main.py
+```
+Open `http://127.0.0.1:8765`. `python main.py --no-browser --port 9000`.
+Legacy `python -m memory_assistant.app`.
+
+### Verification
+```bash
+python -m unittest discover -s tests -v
+cd GUI-frontend
+npm run build
+npm run lint
+```
+Core test count: **28**. Web API checks + real Gemini checks + Playwright rendering checks are
+run when environment + browser + API access permit. Documentation describes only implemented,
+verified features; live Gemini verification requires a valid key/network/model.

@@ -1,13 +1,12 @@
-"""AI Personal Memory Assistant - run the application.
+"""AI Personal Memory Assistant - run the modern web application.
 
     python main.py
 
-Requires Python 3.10+ and tkinter.  Gemini AI features need GEMINI_API_KEY
-in a `.env` file (see `.env.example`); local memories + keyword search work
-without it.
+The existing Tkinter interface remains available with:
+    python -m memory_assistant.app
 """
 
-from memory_assistant.app import main
+from web_app import main
 
 if __name__ == "__main__":
     main()

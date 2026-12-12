@@ -1,17 +1,83 @@
 # Python
 __pycache__/
 *.py[cod]
+*.pyo
 .venv/
 venv/
+env/
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+.coverage
+htmlcov/
+*.egg-info/
+build/
+dist/
 
-# Secrets + local data
+# Secrets - never commit keys, tokens, passwords, or private data
 .env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+*.secret
+*.secrets
+secrets.json
+secrets.yaml
+secrets.yml
+credentials.json
+credentials.yaml
+credentials.yml
+api_keys.json
+apikeys.json
+passwords.json
+tokens.json
+private_key*
+id_rsa
+id_ed25519
+
+# Local application data
 memories.json
 memories.json.bak
 memories.json.tmp
+memories.json.lock
+memories.json.*.bak
 *.bak
+*.backup
+*.tmp
 
-# OS
+# Frontend / generated assets
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+*.log
+.cache/
+.vite/
+.vitepress/cache/
+.next/
+.nuxt/
+.svelte-kit/
+.turbo/
+.parcel-cache/
+coverage/
+dist-ssr/
+
+# OS + editor
 .DS_Store
 Thumbs.db
+desktop.ini
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
