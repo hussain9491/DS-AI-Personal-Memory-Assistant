@@ -388,9 +388,16 @@ class MemoryRequestHandler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def _cors_headers(self) -> None:
-        # Same-origin production; also permits the optional Vite dev server.
         origin = self.headers.get("Origin", "")
-        if origin in {"http://127.0.0.1:5173", "http://localhost:5173"}:
+        # Allow local development origins and the production Vercel frontend domain.
+        allowed_origins = {"http://127.0.0.1:5173", "http://localhost:5173"}
+        cors_env = os.getenv("CORS_ORIGINS", "").strip()
+        if cors_env:
+            for item in cors_env.split(","):
+                item = item.strip()
+                if item:
+                    allowed_origins.add(item)
+        if origin in allowed_origins:
             self.send_header("Access-Control-Allow-Origin", origin)
             self.send_header("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS")
             self.send_header("Access-Control-Allow-Headers", "Content-Type")
@@ -458,7 +465,7 @@ def create_server(host: str = "127.0.0.1", port: int = 8765, storage_path: str |
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="AI Personal Memory Assistant web UI")
-    parser.add_argument("--host", default=os.getenv("HOST", "127.0.0.1"))
+    parser.add_argument("--host", default=os.getenv("HOST", "0.0.0.0"))
     parser.add_argument("--port", type=int, default=int(os.getenv("PORT", "8765")))
     parser.add_argument("--no-browser", action="store_true", help="Do not open a browser automatically.")
     args = parser.parse_args(argv)
@@ -470,14 +477,17 @@ def main(argv: list[str] | None = None) -> None:
     actual_host, actual_port = server.server_address[:2]
     url = f"http://{actual_host}:{actual_port}"
 
-    print("AI Personal Memory Assistant - modern web UI")
-    print(f"Open: {url}")
+    print("AI Personal Memory Assistant - web API")
+    print(f"Listening on: {url}")
     print(f"Local JSON storage: {store.storage.path}")
     print(ai.status_message())
     if store.load_warning:
         print("Storage warning:", store.load_warning)
 
-    if not args.no_browser:
+    # Never auto-open a browser in production (platform sets RENDER or ETHIODEPLOY env var).
+    # Only open a browser when explicitly requested and not on a hosted platform.
+    is_platform = bool(os.getenv("RENDER") or os.getenv("ETHIODEPLOY"))
+    if not args.no_browser and not is_platform:
         threading.Timer(0.7, webbrowser.open, args=(url,)).start()
 
     try:
