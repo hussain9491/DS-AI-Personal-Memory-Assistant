@@ -668,7 +668,7 @@ export default function App() {
                 <p className="mt-2 truncate text-[10px] text-muted-foreground" title={aiStatus}>{aiStatus}</p>
               </CardHeader>
               <CardContent className="flex min-h-0 flex-1 flex-col p-0">
-                <ScrollArea className="h-[390px] flex-1 px-4">
+                <ScrollArea className="max-h-[390px] min-h-0 flex-1 px-4">
                   <div className="space-y-4 pb-4" aria-live="polite">
                     {messages.map((message) => (
                       <div key={message.id} className={`chat-message flex ${message.role === "user" ? "justify-end" : "justify-start"}`}>
