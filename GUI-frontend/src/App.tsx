@@ -37,6 +37,7 @@ import { Separator } from "@/components/ui/separator"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { Toaster } from "@/components/ui/sonner"
+import { apiUrl } from "@/lib/apiConfig"
 
 type Memory = {
   id: string
@@ -67,10 +68,8 @@ type ChatMessage = {
 
 type Status = { kind: "success" | "error" | "info"; message: string }
 
-const API_BASE = import.meta.env.VITE_API_URL || ""
-
 async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const response = await fetch(API_BASE + path, {
+  const response = await fetch(apiUrl(path), {
     ...options,
     headers: { "Content-Type": "application/json", ...(options.headers || {}) },
   })
