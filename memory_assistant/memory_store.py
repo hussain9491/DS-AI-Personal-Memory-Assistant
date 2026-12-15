@@ -269,21 +269,18 @@ class MemoryStore:
         results = [memory for _score, memory in scored]
         return results[:limit] if limit else results
 
-    def retrieve_for_ai(self, query: str, limit: int = 5) -> list[Memory]:
-        """Return the *limit* most relevant memories for a natural-language query."""
-        query = (query or "").strip()
-        if not query:
+    def retrieve_for_ai(self, query: str, limit: int = 50) -> list[Memory]:
+        """Return saved memories for AI-powered natural-language queries.
+
+        Unlike keyword/Trie search, this returns all saved memories (sorted
+        newest first, capped at *limit*) so that Gemini can perform semantic
+        matching over the full context rather than being restricted to exact
+        keyword matches. The Trie remains dedicated to the Search Bar via
+        search_title_prefix() and search_keyword().
+        """
+        if not self.memories:
             return []
-        results = self.search(query, limit=limit)
-        if results:
-            return results
-        # Fall back to a looser match: any single meaningful token anywhere.
-        tokens = meaningful_tokens(query)
-        for token in tokens:
-            results = self.search(token, limit=limit)
-            if results:
-                return results
-        return []
+        return self.list_memories()[:limit]
 
     def find_relevant(self, query: str, limit: int = 5) -> list[Memory]:
         return self.retrieve_for_ai(query, limit=limit)

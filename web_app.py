@@ -253,8 +253,8 @@ class MemoryRequestHandler(BaseHTTPRequestHandler):
             if not query_text:
                 raise ValueError("Please enter a question.")
             with lock:
-                retrieved = store.retrieve_for_ai(query_text, limit=int(body.get("limit") or 5))
-            source_memories = retrieved[:5]
+                retrieved = store.retrieve_for_ai(query_text, limit=int(body.get("limit") or 50))
+            source_memories = retrieved
             if not source_memories:
                 return {"answer": EMPTY_RESULTS_MESSAGE, "sources": [], "retrieved": [], "query": query_text}
             answer = ai.answer(query_text, source_memories)
