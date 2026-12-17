@@ -1,5 +1,5 @@
 # AI Personal Memory Assistant
-
+[Live link](#https://aipersonalmemoryassistant.vercel.app/)
 > **AI-powered personal memory vault** — Save notes, reminders, ideas, and tagged information; search them instantly; and ask Google Gemini natural-language questions grounded only in your saved memories. Features multi-user isolation via Supabase Row Level Security, JWT authentication, Trie-based keyword search, and AI-driven summarization and keyword extraction.
 
 ---
