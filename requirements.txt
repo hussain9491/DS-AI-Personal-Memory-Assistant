@@ -1,7 +1,9 @@
 # AI Personal Memory Assistant
 # ---------------------------
 # Python standard library provides tkinter, json, sqlite-free local storage, etc.
-# Only the Gemini SDK + .env loading are third-party.
+# Third-party libraries:
 
 google-genai>=1.0.0      # Google GenAI SDK for the Gemini API
 python-dotenv>=1.0.0     # read GEMINI_API_KEY from .env
+supabase>=2.0.0          # Supabase client for multi-user PostgreSQL storage
+pyjwt>=2.0.0             # JWT validation for Supabase auth tokens
